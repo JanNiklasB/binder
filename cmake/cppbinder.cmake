@@ -119,6 +119,7 @@ function(cppbinder_add_target name)
 			-D Python_EXECUTABLE="${Python_EXECUTABLE}"
 			-D Python_INCLUDE_DIRS="${Python_INCLUDE_DIRS}"
 			-D Python_NumPy_INCLUDE_DIRS="${Python_NumPy_INCLUDE_DIRS}"
+			-D CMAKE_BUILD_TYPE="${CMAKE_BUILD_TYPE}"
 		USES_TERMINAL
 		DEPENDS ${ARG_PROJECTLIB}
 		SOURCES ${ARG_HEADERS}

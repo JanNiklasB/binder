@@ -2,6 +2,13 @@ cmake_minimum_required(VERSION 3.14)
 
 project(pybind11_bindings_generator)
 
+if (NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
+
+set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -fdiagnostics-color=always")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fdiagnostics-color=always")
+
 # userdefined variables
 set(headers_to_bind_file "" CACHE PATH "file containing the headers to be bound")
 set(root_module_name "bound_project" CACHE STRING "name of the generated python package")
