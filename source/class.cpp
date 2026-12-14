@@ -239,14 +239,14 @@ bool is_bindable_raw(clang::CXXRecordDecl const *C);
 /// check if generator can create binding
 bool is_bindable(clang::CXXRecordDecl const *C)
 {
-	static llvm::DenseMap<CXXRecordDecl const *, bool> cache;
-	auto it = cache.find(C);
-	if( it != cache.end() ) return it->second;
-	else {
-		bool r = is_bindable_raw(C);
-		cache.insert({C, r});
-		return r;
-	}
+	// static llvm::DenseMap<CXXRecordDecl const *, bool> cache;
+	// auto it = cache.find(C);
+	// if( it != cache.end() ) return it->second;
+	// else {
+	// 	bool r = is_bindable_raw(C);
+	// 	cache.insert({C, r});
+	// 	return r;
+	// }
 
 	// static std::map<CXXRecordDecl const *, bool> cache;
 	// auto it = cache.find(C);
@@ -256,6 +256,9 @@ bool is_bindable(clang::CXXRecordDecl const *C)
 	// 	cache.emplace(C, r);
 	// 	return r;
 	// }
+
+	// can not cache here because VisitTypedefDecl might change if a CXXRecordDecl is bindable
+	return is_bindable_raw(C);
 }
 
 /// check if generator can create binding

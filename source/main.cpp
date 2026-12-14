@@ -19,6 +19,9 @@
 
 #include <clang/AST/Comment.h>
 #include <clang/AST/RecursiveASTVisitor.h>
+#include "clang/AST/DeclTemplate.h"
+#include "clang/Sema/Sema.h"
+#include "clang/Sema/SemaConsumer.h"
 #include <clang/Basic/Diagnostic.h>
 #include <clang/Basic/SourceLocation.h>
 #include <clang/Frontend/CompilerInstance.h>
@@ -50,6 +53,21 @@ using namespace clang;
 
 using std::string;
 
+inline bool can_instantiate(ClassTemplateSpecializationDecl *spec) {
+	if( spec->isCompleteDefinition() ) return true;
+	if( spec->isInvalidDecl() ) return false;
+
+	ClassTemplateDecl *tmpl = spec->getSpecializedTemplate();
+	// primary template is defined
+	if( tmpl->getTemplatedDecl()->getDefinition() ) return true;
+
+	// A partial specialization may be defined even if the primary is not
+	SmallVector<ClassTemplatePartialSpecializationDecl *, 4> partials;
+	tmpl->getPartialSpecializations(partials);
+	for( auto *p : partials ) if( p->getDefinition() ) return true;
+
+	return false;
+}
 
 class ClassVisitor : public RecursiveASTVisitor<ClassVisitor>
 {
@@ -106,6 +124,8 @@ public:
 
 	virtual ~BinderVisitor() {}
 
+	void setSema(Sema *sema) { this->sema = sema; }
+
 	bool shouldVisitTemplateInstantiations() const { return true; }
 
 	virtual bool VisitFunctionDecl(FunctionDecl *F)
@@ -157,12 +177,36 @@ public:
 	//     return true;
 	// }
 
-	// virtual bool VisitTypedefDecl(TypedefDecl *T) {
-	// 	if( FullSourceLoc(T->getLocation(), ast_context->getSourceManager() ).isInSystemHeader() ) return true;
-	// 	//errs() << "Visit TypedefDecl: " << T->getQualifiedNameAsString() << "  Type: " << T->getUnderlyingType()->getCanonicalTypeInternal()/*getCanonicalType()*/.getAsString() << "\n";
-	// 	// record->dump();
-	//     return true;
-	// }
+	virtual bool VisitTypedefDecl(TypedefDecl *T) {
+
+		// Add the alias to the list of aliases:
+		// TODO!!!
+
+		// Ensure the underlying class/struct/enum exists and later bound:
+		QualType QT = T->getUnderlyingType();
+		if ( QT->isDependentType() ) return true;
+
+		if ( QT->isRecordType() ) {
+			CXXRecordDecl *RD = QT->getAsCXXRecordDecl();
+			if ( !RD ) return true;
+			
+			if ( isa<ClassTemplateSpecializationDecl>(RD) && sema && !RD->isCompleteDefinition()) {
+				auto spec = cast<ClassTemplateSpecializationDecl>(RD);
+				if (!can_instantiate(spec)) return true;
+
+				// guarantee that the underlying type is instantiated so clang picks it up during ClassBinder::bind
+				sema->RequireCompleteType(T->getLocation(), QT, clang::diag::err_incomplete_type);
+				// refresh cache and pointer
+				sema->PerformPendingInstantiations();
+				RD = QT->getAsCXXRecordDecl();
+			}
+			return VisitCXXRecordDecl(RD);
+		}
+		if (T->getUnderlyingType()->isEnumeralType()){
+			return VisitEnumDecl(T->getUnderlyingType()->getAs<EnumType>()->getDecl());
+		}
+	    return true;
+	}
 
 	// virtual bool VisitNamedDecl(NamedDecl *record) {
 	// 	errs() << "Visit NamedRecord: " << record->getQualifiedNameAsString() << "\n";
@@ -189,12 +233,13 @@ public:
 
 private:
 	ASTContext *ast_context;
+	Sema *sema = NULL;
 
 	binder::Context context;
 };
 
 
-class BinderASTConsumer : public ASTConsumer
+class BinderASTConsumer : public SemaConsumer
 {
 private:
 	std::unique_ptr<BinderVisitor> visitor;
@@ -202,6 +247,9 @@ private:
 public:
 	// override the constructor in order to pass CI
 	explicit BinderASTConsumer(CompilerInstance *ci) : visitor(new BinderVisitor(ci)) {}
+
+	void InitializeSema(Sema &sema) override { visitor->setSema(&sema); }
+	void ForgetSema() override { visitor->setSema(NULL); }
 
 	// override this to call our ExampleVisitor on the entire source file
 	virtual void HandleTranslationUnit(ASTContext &context)
