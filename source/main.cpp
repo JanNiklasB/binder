@@ -163,36 +163,36 @@ public:
 	virtual bool VisitVarDecl(VarDecl* V) 
 	{
 		if( 
-			V->getNameAsString().empty()
-			|| isa<ParmVarDecl>(V)
-			|| !V->isFileVarDecl()
-			|| V->getDescribedVarTemplate() 
-			|| isa<VarTemplatePartialSpecializationDecl>(V)
-			|| V->isInAnonymousNamespace() 
+			V->getNameAsString().empty()  // would throw error otherwise later
+			|| isa<ParmVarDecl>(V)  // no function parameter
+			|| !V->isFileVarDecl()  // if it is not file scoped
+			|| V->getDescribedVarTemplate()  // no templates
+			|| isa<VarTemplatePartialSpecializationDecl>(V)  // no templates
+			|| V->isInAnonymousNamespace()  // no anonymous namespace
 		) return true;
 
 		QualType QT = V->getType();
-		if( QT->isDependentType() ) return true;
+		if( QT->isDependentType() ) return true;  // no vars depenend on template parameter
 
 		CXXRecordDecl *RD = NULL;
 
 		if(
-			QT->isArithmeticType() 
-			|| QT->isEnumeralType()
-			|| (QT->isPointerType() && QT->getPointeeType().isConstQualified() && QT->getPointeeType()->isCharType())
+			QT->isArithmeticType()  // bind arithmetic types (integer, floats, chars, etc.)
+			|| QT->isEnumeralType()  // bind instances of enum
+			|| (QT->isPointerType() && QT->getPointeeType().isConstQualified() && QT->getPointeeType()->isCharType())  // bind strings
 		) {
-
-		} else if ( RD = QT->getAsCXXRecordDecl() ) {
+			/* Nothing to do here */
+		} else if ( RD = QT->getAsCXXRecordDecl() ) {  // bind instances of classes, ensure dependencies are handled later by setting RD!=NULL
 			if (
-				!RD->hasDefinition() 
-				|| RD->isAnonymousStructOrUnion() 
+				!RD->hasDefinition()
+				|| RD->isAnonymousStructOrUnion()
 				|| RD->getName().empty()
-				|| (RD && !binder::is_bindable(RD)) 
+				|| (RD && !binder::is_bindable(RD))
 			) return true;
 		}
-		else return true;
+		else return true;  // ignore everything else
 
-		if( RD ) VisitCXXRecordDecl(RD);
+		if( RD ) VisitCXXRecordDecl(RD);  // ensure underlying class is correctly bound first
 
 		binder::BinderOP b = std::make_shared<binder::VarBinder>(V, RD);
 		context.add(b);
@@ -226,13 +226,14 @@ public:
 	{
 		// Ensure the underlying class/struct/enum exists and later bound:
 		QualType QT = T->getUnderlyingType();
-		if( QT->isDependentType() ) return true;
+		if( QT->isDependentType() ) return true;  // no typedefs depenend on template parameter
 
-		if( QT->isRecordType() ) {
+		if( QT->isRecordType() ) {  // only handle typedefs that reference record types
 			CXXRecordDecl *RD = QT->getAsCXXRecordDecl();
 			if( !RD ) return true;
-			if( T->getNameAsString().empty() || RD->getNameAsString().empty() ) return true;
+			if( T->getNameAsString().empty() || RD->getNameAsString().empty() ) return true;  // need to be named, otherwise we cannot create bindings
 
+			// ensure referenced templates are instanced before attempting to bind them
 			if( isa<ClassTemplateSpecializationDecl>(RD) && sema && !RD->isCompleteDefinition()) {
 				auto spec = cast<ClassTemplateSpecializationDecl>(RD);
 				if ( !can_instantiate(spec) ) return true;
@@ -247,13 +248,11 @@ public:
 			VisitCXXRecordDecl(RD);
 
 			// Add the alias to the list of aliases (regardless if underlying type is already bound or not):
-			if( RD->isCXXInstanceMember() or RD->isCXXClassMember() ) return true;
+			if( RD->isCXXInstanceMember() or RD->isCXXClassMember() ) return true;  // same check as in VisitCXXRecordDecl
 			if( binder::is_bindable(RD) ){
 				binder::BinderOP b = std::make_shared<binder::TypedefBinder>(T);
 				context.add(b);
 			}
-
-			return true;
 		}
 	    return true;
 	}

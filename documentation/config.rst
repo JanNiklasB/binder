@@ -118,6 +118,8 @@ Config file directives:
 
 
 * ``var``, specify if particular variable (global) should be bound.
+  At the moment the following types can be bound automatically: Arithmetic Types, Instances of Enums, Strings, Instances of Classes
+  So if you want to safely bind any array of for example a class or double, just use a ``std::vector`` or bind manually over for example ``add_on_binder_after_namespace``
 
 .. code-block:: bash
 
