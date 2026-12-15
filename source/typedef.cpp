@@ -25,6 +25,8 @@ bool is_binding_requested(TypedefDecl const *T, Config const &config)
 	if( config.is_class_binding_requested(T->getQualifiedNameAsString())) return true;
 
 	if( !T->getUnderlyingType()->isRecordType() ) return false;
+	std::map<string, string> const &external_binders = Config::get().binders();
+	if( external_binders.count(T->getUnderlyingType()->getAsCXXRecordDecl()->getQualifiedNameAsString()) ) return false;
 	return is_binding_requested(T->getUnderlyingType()->getAsCXXRecordDecl(), config);
 }
 
@@ -36,6 +38,8 @@ bool is_skipping_requested(TypedefDecl const *T, Config const &config)
 	if( config.is_class_binding_requested(T->getQualifiedNameAsString()) ) return false;
 
 	if( !T->getUnderlyingType()->isRecordType() ) return true;
+	std::map<string, string> const &external_binders = Config::get().binders();
+	if( external_binders.count(T->getUnderlyingType()->getAsCXXRecordDecl()->getQualifiedNameAsString()) ) return true;
 	return is_skipping_requested(T->getUnderlyingType()->getAsCXXRecordDecl(), config);
 }
 

@@ -169,6 +169,7 @@ public:
 			|| V->getDescribedVarTemplate()  // no templates
 			|| isa<VarTemplatePartialSpecializationDecl>(V)  // no templates
 			|| V->isInAnonymousNamespace()  // no anonymous namespace
+			|| V->isCXXClassMember()  // no class members
 		) return true;
 
 		QualType QT = V->getType();
@@ -231,7 +232,11 @@ public:
 		if( QT->isRecordType() ) {  // only handle typedefs that reference record types
 			CXXRecordDecl *RD = QT->getAsCXXRecordDecl();
 			if( !RD ) return true;
-			if( T->getNameAsString().empty() || RD->getNameAsString().empty() ) return true;  // need to be named, otherwise we cannot create bindings
+			if( 
+				T->getNameAsString().empty() || RD->getNameAsString().empty()  // need to be named, otherwise we cannot create bindings
+				|| RD->isInStdNamespace() || RD->isStdNamespace()  // ignore everything in for and in std namespace
+				|| T->isCXXClassMember() // only global typedefs
+			) return true;
 
 			// ensure referenced templates are instanced before attempting to bind them
 			if( isa<ClassTemplateSpecializationDecl>(RD) && sema && !RD->isCompleteDefinition()) {
