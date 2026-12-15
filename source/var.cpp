@@ -13,7 +13,8 @@ using namespace clang;
 namespace binder {
 
 /// check if user requested binding for the given declaration
-bool is_binding_requested(VarDecl const *V, Config const &config) {
+bool is_binding_requested(VarDecl const *V, Config const &config) 
+{
 	// check if the alias was explicitly requested:
 	if( config.is_var_binding_requested(V->getQualifiedNameAsString())) return true;
 
@@ -30,35 +31,40 @@ bool is_skipping_requested(VarDecl const *V, Config const &config)
 	return config.is_namespace_skipping_requested(namespace_from_named_decl(V));
 }
 
-std::string VarBinder::id() const {
+std::string VarBinder::id() const 
+{
 	return V->getNameAsString();
 }
 
-bool VarBinder::bindable() const {
+bool VarBinder::bindable() const 
+{
 	return !skipping_requested();
 }
 
-void VarBinder::request_bindings_and_skipping(Config const &config, RequestFlags flags) {
+void VarBinder::request_bindings_and_skipping(Config const &config, RequestFlags flags) 
+{
 	// check if skipping for this alias specifically or the underlying type is requested:
-	if( (flags & RequestFlags::skipping) and is_skipping_requested(V, config)) Binder::request_skipping();
+	if( (flags & RequestFlags::skipping) and is_skipping_requested(V, config) ) Binder::request_skipping();
 	else if( (flags & RequestFlags::binding) and is_binding_requested(V, config) ) Binder::request_bindings();
 }
 
-void VarBinder::add_relevant_includes(IncludeSet &includes) const {
+void VarBinder::add_relevant_includes(IncludeSet &includes) const 
+{
 	add_relevant_include_for_decl(V, includes);
-	if (C){
+	if( C ){
 		add_relevant_include_for_decl(C, includes);
 	}
 }
 
-void VarBinder::bind(Context &context) {
-	if (is_binded()) return;
+void VarBinder::bind(Context &context) 
+{
+	if( is_binded() ) return;
 	
 	string const module_name = context.module_variable_name(namespace_from_named_decl(V));
 	string const attribute_name = V->getNameAsString();
 	string const var_name = V->getQualifiedNameAsString();
 
-	if (C){
+	if( C ){
 		dependencies_.push_back(C);
 	}
 	

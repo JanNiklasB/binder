@@ -19,11 +19,12 @@ using namespace fmt::literals;
 namespace binder{
 
 /// check if user requested binding for the given declaration
-bool is_binding_requested(TypedefDecl const *T, Config const &config) {
+bool is_binding_requested(TypedefDecl const *T, Config const &config) 
+{
 	// check if the alias was explicitly requested:
 	if( config.is_class_binding_requested(T->getQualifiedNameAsString())) return true;
 
-	if(!T->getUnderlyingType()->isRecordType()) return false;
+	if( !T->getUnderlyingType()->isRecordType() ) return false;
 	return is_binding_requested(T->getUnderlyingType()->getAsCXXRecordDecl(), config);
 }
 
@@ -34,26 +35,30 @@ bool is_skipping_requested(TypedefDecl const *T, Config const &config)
 	if( config.is_class_skipping_requested(T->getQualifiedNameAsString()) ) return true;
 	if( config.is_class_binding_requested(T->getQualifiedNameAsString()) ) return false;
 
-	if(!T->getUnderlyingType()->isRecordType()) return true;
+	if( !T->getUnderlyingType()->isRecordType() ) return true;
 	return is_skipping_requested(T->getUnderlyingType()->getAsCXXRecordDecl(), config);
 }
 
-string TypedefBinder::id() const {
+string TypedefBinder::id() const 
+{
 	// name of template and name of future attribute
 	return T->getNameAsString();
 }
 
-bool TypedefBinder::bindable() const {
+bool TypedefBinder::bindable() const 
+{
 	return !skipping_requested();
 }
 
-void TypedefBinder::request_bindings_and_skipping(Config const &config, RequestFlags flags) {
+void TypedefBinder::request_bindings_and_skipping(Config const &config, RequestFlags flags) 
+{
 	// check if skipping for this alias specifically or the underlying type is requested:
-	if( (flags & RequestFlags::skipping) and is_skipping_requested(T, config)) Binder::request_skipping();
+	if( (flags & RequestFlags::skipping) and is_skipping_requested(T, config) ) Binder::request_skipping();
 	else if( (flags & RequestFlags::binding) and is_binding_requested(T, config) ) Binder::request_bindings();
 }
 
-void TypedefBinder::bind(Context &context) {
+void TypedefBinder::bind(Context &context) 
+{
 	if( is_binded() ) return;
 
 	string const alias = T->getNameAsString();

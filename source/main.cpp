@@ -160,15 +160,19 @@ public:
 		return true;
 	}
 
-	virtual bool VisitVarDecl(VarDecl* V) {
-		if(V->getNameAsString().empty()) return true;
-		if(isa<ParmVarDecl>(V)) return true;
-		if(!V->isFileVarDecl()) return true;
-		if(V->getDescribedVarTemplate() || isa<VarTemplatePartialSpecializationDecl>(V) ) return true;
-		if(V->isInAnonymousNamespace()) return true;
+	virtual bool VisitVarDecl(VarDecl* V) 
+	{
+		if( 
+			V->getNameAsString().empty()
+			|| isa<ParmVarDecl>(V)
+			|| !V->isFileVarDecl()
+			|| V->getDescribedVarTemplate() 
+			|| isa<VarTemplatePartialSpecializationDecl>(V)
+			|| V->isInAnonymousNamespace() 
+		) return true;
 
 		QualType QT = V->getType();
-		if(QT->isDependentType()) return true;
+		if( QT->isDependentType() ) return true;
 
 		CXXRecordDecl *RD = NULL;
 
@@ -178,7 +182,7 @@ public:
 			|| (QT->isPointerType() && QT->getPointeeType().isConstQualified() && QT->getPointeeType()->isCharType())
 		) {
 
-		} else if (RD = QT->getAsCXXRecordDecl()) {
+		} else if ( RD = QT->getAsCXXRecordDecl() ) {
 			if (
 				!RD->hasDefinition() 
 				|| RD->isAnonymousStructOrUnion() 
@@ -188,7 +192,7 @@ public:
 		}
 		else return true;
 
-		if (RD) VisitCXXRecordDecl(RD);
+		if( RD ) VisitCXXRecordDecl(RD);
 
 		binder::BinderOP b = std::make_shared<binder::VarBinder>(V, RD);
 		context.add(b);
@@ -218,19 +222,20 @@ public:
 	// }
 
 	/// Only bind typedefs to Record Types like class and struct
-	virtual bool VisitTypedefDecl(TypedefDecl *T) {
+	virtual bool VisitTypedefDecl(TypedefDecl *T) 
+	{
 		// Ensure the underlying class/struct/enum exists and later bound:
 		QualType QT = T->getUnderlyingType();
-		if ( QT->isDependentType() ) return true;
+		if( QT->isDependentType() ) return true;
 
-		if ( QT->isRecordType() ) {
+		if( QT->isRecordType() ) {
 			CXXRecordDecl *RD = QT->getAsCXXRecordDecl();
-			if (!RD) return true;
-			if (T->getNameAsString().empty() || RD->getNameAsString().empty()) return true;
+			if( !RD ) return true;
+			if( T->getNameAsString().empty() || RD->getNameAsString().empty() ) return true;
 
-			if ( isa<ClassTemplateSpecializationDecl>(RD) && sema && !RD->isCompleteDefinition()) {
+			if( isa<ClassTemplateSpecializationDecl>(RD) && sema && !RD->isCompleteDefinition()) {
 				auto spec = cast<ClassTemplateSpecializationDecl>(RD);
-				if (!can_instantiate(spec)) return true;
+				if ( !can_instantiate(spec) ) return true;
 
 				// guarantee that the underlying type is instantiated so clang picks it up during ClassBinder::bind
 				sema->RequireCompleteType(T->getLocation(), QT, clang::diag::err_incomplete_type);
@@ -243,7 +248,7 @@ public:
 
 			// Add the alias to the list of aliases (regardless if underlying type is already bound or not):
 			if( RD->isCXXInstanceMember() or RD->isCXXClassMember() ) return true;
-			if (binder::is_bindable(RD)){
+			if( binder::is_bindable(RD) ){
 				binder::BinderOP b = std::make_shared<binder::TypedefBinder>(T);
 				context.add(b);
 			}
