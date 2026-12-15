@@ -117,6 +117,14 @@ Config file directives:
 
 
 
+* ``var``, specify if particular variable (global) should be bound.
+
+.. code-block:: bash
+
+  -var core::id::some_var
+
+
+
 * ``include``, directive to control C++ include directives. Force Binder to either skip adding particular include into generated
   source files (``-`` prefix) or force Binder to always add some include files into each generated file. Normally Binder could
   automatically determine which C++ header files is needed in order to specify type/functions but in some cases it might be
@@ -191,6 +199,19 @@ Config file directives:
 
   +add_on_binder_for_namespace aaaa::bbbb binder_for_namespace_aaaa_bbbb
 
+
+* ``+add_on_binder_after_namespace``, similar to ``add_on_binder_for_namespace`` but after the bindings for the namespace are generated
+
+.. code-block:: bash
+
+  +add_on_binder_for_namespace aaaa::bbbb binder_for_namespace_aaaa_bbbb
+
+
+* ``+bufffer_protocol`` adds the ``pybind11::buffer_protocol()`` to the initialization of the given class, the buffer protocol itself can then be implemented
+  over ``add_on_binder`` manually
+
+.. code-block:: bash
+  +buffer_protocol namespace::class
 
 
 * ``default_static_pointer_return_value_policy``, specify return value policy for static functions returning pointer to objects. Default is
