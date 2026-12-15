@@ -21,7 +21,7 @@ namespace binder{
 /// check if user requested binding for the given declaration
 bool is_binding_requested(TypedefDecl const *T, Config const &config) {
 	// check if the alias was explicitly requested:
-	if( config.is_class_binding_requested(T->getNameAsString())) return true;
+	if( config.is_class_binding_requested(T->getQualifiedNameAsString())) return true;
 
 	if(!T->getUnderlyingType()->isRecordType()) return false;
 	return is_binding_requested(T->getUnderlyingType()->getAsCXXRecordDecl(), config);
@@ -31,8 +31,8 @@ bool is_binding_requested(TypedefDecl const *T, Config const &config) {
 bool is_skipping_requested(TypedefDecl const *T, Config const &config)
 {
 	// check if typedef was requested to skip or bind explicitly:
-	if( config.is_class_skipping_requested(T->getNameAsString()) ) return true;
-	if( config.is_class_binding_requested(T->getNameAsString()) ) return false;
+	if( config.is_class_skipping_requested(T->getQualifiedNameAsString()) ) return true;
+	if( config.is_class_binding_requested(T->getQualifiedNameAsString()) ) return false;
 
 	if(!T->getUnderlyingType()->isRecordType()) return true;
 	return is_skipping_requested(T->getUnderlyingType()->getAsCXXRecordDecl(), config);

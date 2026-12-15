@@ -17,6 +17,7 @@
 #include "clang/Tooling/CommonOptionsParser.h"
 #include "clang/Tooling/Tooling.h"
 
+#include <clang/AST/Decl.h>
 #include <clang/AST/Comment.h>
 #include <clang/AST/RecursiveASTVisitor.h>
 #include <clang/AST/DeclTemplate.h>
@@ -34,6 +35,7 @@
 #include <iostream>
 #include <options.hpp>
 #include <typedef.hpp>
+#include <var.hpp>
 #include <util.hpp>
 
 using namespace clang::tooling;
@@ -154,6 +156,42 @@ public:
 			binder::BinderOP b = std::make_shared<binder::ClassBinder>(C);
 			context.add(b);
 		}
+
+		return true;
+	}
+
+	virtual bool VisitVarDecl(VarDecl* V) {
+		if(V->getNameAsString().empty()) return true;
+		if(isa<ParmVarDecl>(V)) return true;
+		if(!V->isFileVarDecl()) return true;
+		if(V->getDescribedVarTemplate() || isa<VarTemplatePartialSpecializationDecl>(V) ) return true;
+		if(V->isInAnonymousNamespace()) return true;
+
+		QualType QT = V->getType();
+		if(QT->isDependentType()) return true;
+
+		CXXRecordDecl *RD = NULL;
+
+		if(
+			QT->isArithmeticType() 
+			|| QT->isEnumeralType()
+			|| (QT->isPointerType() && QT->getPointeeType().isConstQualified() && QT->getPointeeType()->isCharType())
+		) {
+
+		} else if (RD = QT->getAsCXXRecordDecl()) {
+			if (
+				!RD->hasDefinition() 
+				|| RD->isAnonymousStructOrUnion() 
+				|| RD->getName().empty()
+				|| (RD && !binder::is_bindable(RD)) 
+			) return true;
+		}
+		else return true;
+
+		if (RD) VisitCXXRecordDecl(RD);
+
+		binder::BinderOP b = std::make_shared<binder::VarBinder>(V, RD);
+		context.add(b);
 
 		return true;
 	}

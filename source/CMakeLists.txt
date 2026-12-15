@@ -26,6 +26,9 @@ add_clang_executable(binder
   typedef.hpp
   typedef.cpp
 
+  var.hpp
+  var.cpp
+
   function.hpp
   function.cpp
 

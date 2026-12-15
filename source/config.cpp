@@ -55,6 +55,7 @@ void Config::read(string const &file_name)
 {
 	if( O_verbose ) outs() << "Read config from file " << file_name << "\n";
 	string const _namespace_{"namespace"};
+	string const _var_{"var"};
 	string const _function_{"function"};
 	string const _class_{"class"};
 	string const _field_{"field"};
@@ -142,6 +143,10 @@ void Config::read(string const &file_name)
 
 			if( bind ) python_builtins.insert(name_without_spaces);
 			else not_python_builtins.insert(name_without_spaces);
+		}
+		else if( token == _var_ ) {
+			if ( bind ) vars_to_bind.push_back(name_without_spaces);
+			else vars_to_skip.push_back(name_without_spaces);
 		}
 		else if( token == _function_ ) {
 
@@ -323,6 +328,34 @@ bool Config::is_namespace_skipping_requested(string const &namespace_) const
 		throw std::runtime_error("Could not determent if namespace '" + namespace_ + "' should be binded or not... please check if options --bind and --skip conflicting!!!");
 
 	if( to_skip_flag ) return true;
+
+	return false;
+}
+
+
+bool Config::is_var_binding_requested(string const &var_) const
+{
+	string var{var_};
+	var.erase(std::remove(var.begin(), var.end(), ' '), var.end());
+
+	auto bind = std::find(vars_to_bind.begin(), vars_to_bind.end(), var);
+
+	if( bind != vars_to_bind.end() ) return true;
+
+	return false;
+}
+
+bool Config::is_var_skipping_requested(string const &var_) const
+{
+	string var{var_};
+	var.erase(std::remove(var.begin(), var.end(), ' '), var.end());
+
+	auto skip = std::find(vars_to_skip.begin(), vars_to_skip.end(), var);
+
+	if( skip != vars_to_skip.end() ) {
+		// outs() << "Skipping: " << var << "\n";
+		return true;
+	}
 
 	return false;
 }
