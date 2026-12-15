@@ -138,7 +138,7 @@ std::string bind_enum(std::string const &module, EnumDecl const *E)
 	}
 	r.pop_back();
 
-	return r + (E->isScopedUsingClassTag() ? ";\n\n" : "\n\t\t.export_values();\n\n");
+	return r + (E->isScopedUsingClassTag() ? "\t;\n\n" : "\n\t\t.export_values();\n\n");
 }
 
 

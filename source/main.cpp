@@ -19,9 +19,9 @@
 
 #include <clang/AST/Comment.h>
 #include <clang/AST/RecursiveASTVisitor.h>
-#include "clang/AST/DeclTemplate.h"
-#include "clang/Sema/Sema.h"
-#include "clang/Sema/SemaConsumer.h"
+#include <clang/AST/DeclTemplate.h>
+#include <clang/Sema/Sema.h>
+#include <clang/Sema/SemaConsumer.h>
 #include <clang/Basic/Diagnostic.h>
 #include <clang/Basic/SourceLocation.h>
 #include <clang/Frontend/CompilerInstance.h>
@@ -33,6 +33,8 @@
 #include <function.hpp>
 #include <iostream>
 #include <options.hpp>
+#include <typedef.hpp>
+#include <util.hpp>
 
 using namespace clang::tooling;
 using namespace llvm;
@@ -177,33 +179,38 @@ public:
 	//     return true;
 	// }
 
+	/// Only bind typedefs to Record Types like class and struct
 	virtual bool VisitTypedefDecl(TypedefDecl *T) {
-
-		// Add the alias to the list of aliases:
-		// TODO!!!
-
 		// Ensure the underlying class/struct/enum exists and later bound:
 		QualType QT = T->getUnderlyingType();
 		if ( QT->isDependentType() ) return true;
 
 		if ( QT->isRecordType() ) {
 			CXXRecordDecl *RD = QT->getAsCXXRecordDecl();
-			if ( !RD ) return true;
-			
+			if (!RD) return true;
+			if (T->getNameAsString().empty() || RD->getNameAsString().empty()) return true;
+
 			if ( isa<ClassTemplateSpecializationDecl>(RD) && sema && !RD->isCompleteDefinition()) {
 				auto spec = cast<ClassTemplateSpecializationDecl>(RD);
 				if (!can_instantiate(spec)) return true;
 
 				// guarantee that the underlying type is instantiated so clang picks it up during ClassBinder::bind
 				sema->RequireCompleteType(T->getLocation(), QT, clang::diag::err_incomplete_type);
-				// refresh cache and pointer
+				// reevaluate:
 				sema->PerformPendingInstantiations();
-				RD = QT->getAsCXXRecordDecl();
 			}
-			return VisitCXXRecordDecl(RD);
-		}
-		if (T->getUnderlyingType()->isEnumeralType()){
-			return VisitEnumDecl(T->getUnderlyingType()->getAs<EnumType>()->getDecl());
+
+			// Bind underlying type just in case it is not bound yet
+			VisitCXXRecordDecl(RD);
+
+			// Add the alias to the list of aliases (regardless if underlying type is already bound or not):
+			if( RD->isCXXInstanceMember() or RD->isCXXClassMember() ) return true;
+			if (binder::is_bindable(RD)){
+				binder::BinderOP b = std::make_shared<binder::TypedefBinder>(T);
+				context.add(b);
+			}
+
+			return true;
 		}
 	    return true;
 	}

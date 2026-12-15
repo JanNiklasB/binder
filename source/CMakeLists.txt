@@ -23,6 +23,9 @@ add_clang_executable(binder
   enum.hpp
   enum.cpp
 
+  typedef.hpp
+  typedef.cpp
+
   function.hpp
   function.cpp
 
