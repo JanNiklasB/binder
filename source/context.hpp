@@ -61,6 +61,7 @@ private:
 
 	/// add given class to 'already binded' set
 	void add_to_binded(clang::CXXRecordDecl const *);
+	void add_to_binded(clang::VarDecl const *);
 
 	/// sort vector of binders by dependency so python imports could work
 	void sort_binders();

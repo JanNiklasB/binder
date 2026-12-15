@@ -71,7 +71,7 @@ void TypedefBinder::bind(Context &context)
 	string const original_name = python_class_name(C);
 	string const original_module_name = context.module_variable_name(namespace_from_named_decl(C));
 
-	if( is_bindable(C) and !is_skipping_requested(C, Config::get()) ) {
+	if( C ) {
 		dependencies_.push_back(C);
 	}
 

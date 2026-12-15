@@ -6,6 +6,12 @@
 #include <config.hpp>
 #include <util.hpp>
 #include <type.hpp>
+#include <class.hpp>
+
+#include <iostream>
+
+using llvm::errs;
+using llvm::outs;
 
 using namespace fmt::literals;
 using namespace clang;
@@ -13,22 +19,26 @@ using namespace clang;
 namespace binder {
 
 /// check if user requested binding for the given declaration
-bool is_binding_requested(VarDecl const *V, Config const &config) 
+bool is_binding_requested(VarDecl const *V, Config const &config, CXXRecordDecl const *C) 
 {
 	// check if the alias was explicitly requested:
 	if( config.is_var_binding_requested(V->getQualifiedNameAsString())) return true;
 
-	return config.is_namespace_binding_requested(namespace_from_named_decl(V));
+	bool binding = config.is_namespace_binding_requested(namespace_from_named_decl(V));
+	if( C ) return binding && is_binding_requested(C, config);
+	else return binding;
 }
 
 // check if user requested skipping for the given declaration
-bool is_skipping_requested(VarDecl const *V, Config const &config)
+bool is_skipping_requested(VarDecl const *V, Config const &config, CXXRecordDecl const *C)
 {
 	// check if typedef was requested to skip or bind explicitly:
 	if( config.is_var_skipping_requested(V->getQualifiedNameAsString()) ) return true;
 	if( config.is_var_binding_requested(V->getQualifiedNameAsString()) ) return false;
 
-	return config.is_namespace_skipping_requested(namespace_from_named_decl(V));
+	bool skipping = config.is_namespace_skipping_requested(namespace_from_named_decl(V));
+	if( C ) return skipping && is_skipping_requested(C, config);
+	else return skipping;
 }
 
 std::string VarBinder::id() const 
@@ -44,8 +54,8 @@ bool VarBinder::bindable() const
 void VarBinder::request_bindings_and_skipping(Config const &config, RequestFlags flags) 
 {
 	// check if skipping for this alias specifically or the underlying type is requested:
-	if( (flags & RequestFlags::skipping) and is_skipping_requested(V, config) ) Binder::request_skipping();
-	else if( (flags & RequestFlags::binding) and is_binding_requested(V, config) ) Binder::request_bindings();
+	if( (flags & RequestFlags::skipping) and is_skipping_requested(V, config, C) ) Binder::request_skipping();
+	else if( (flags & RequestFlags::binding) and is_binding_requested(V, config, C) ) Binder::request_bindings();
 }
 
 void VarBinder::add_relevant_includes(IncludeSet &includes) const 
@@ -64,7 +74,7 @@ void VarBinder::bind(Context &context)
 	string const attribute_name = V->getNameAsString();
 	string const var_name = V->getQualifiedNameAsString();
 
-	if( C ){
+	if( C ) {
 		dependencies_.push_back(C);
 	}
 	

@@ -9,10 +9,10 @@
 namespace binder {
 
 /// check if user requested binding for the given declaration
-bool is_binding_requested(clang::VarDecl const *V, Config const &config);
+bool is_binding_requested(clang::VarDecl const *V, Config const &config, clang::CXXRecordDecl const *C = NULL);
 
 // check if user requested skipping for the given declaration
-bool is_skipping_requested(clang::VarDecl const *V, Config const &config);
+bool is_skipping_requested(clang::VarDecl const *V, Config const &config, clang::CXXRecordDecl const *C = NULL);
 	
 class VarBinder : public Binder 
 {
@@ -23,7 +23,9 @@ public:
 	std::string id() const override;
 
 	/// return Clang AST NamedDecl pointer to original declaration used to create this Binder
-	clang::NamedDecl const *named_decl() const override { return V; };
+	clang::NamedDecl const *named_decl() const override {
+		return V;
+	};
 
 	/// check if generator can create binding
 	bool bindable() const override;
